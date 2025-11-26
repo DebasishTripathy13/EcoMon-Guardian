@@ -1,0 +1,239 @@
+// Prisma Schema for EcoMon Guardian
+// This is a reference schema - actual database implementation would require setup
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String    @id @default(cuid())
+  username        String    @unique
+  email           String?   @unique
+  avatarUrl       String?
+  level           Int       @default(1)
+  experience      Int       @default(0)
+  points          Int       @default(0)
+  currentStreak   Int       @default(0)
+  longestStreak   Int       @default(0)
+  proofsSubmitted Int       @default(0)
+  quizzesCompleted Int      @default(0)
+  questsCompleted Int       @default(0)
+  rank            Int       @default(9999)
+  createdAt       DateTime  @default(now())
+  lastActive      DateTime  @default(now())
+
+  ecomon          EcoMon?
+  badges          UserBadge[]
+  quizAttempts    QuizAttempt[]
+  proofs          Proof[]
+  purchases       Purchase[]
+  questProgress   QuestProgress[]
+}
+
+model EcoMon {
+  id              String    @id @default(cuid())
+  name            String
+  type            EcoMonType
+  stage           Int       @default(1)
+  affection       Int       @default(50)
+  mood            MoodType  @default(neutral)
+  vitalityStat    Int       @default(50)
+  wisdomStat      Int       @default(50)
+  natureStat      Int       @default(50)
+  energyStat      Int       @default(50)
+  createdAt       DateTime  @default(now())
+  lastInteraction DateTime  @default(now())
+
+  userId          String    @unique
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum EcoMonType {
+  plant
+  water
+  tech
+}
+
+enum MoodType {
+  happy
+  excited
+  neutral
+  sad
+  sleepy
+}
+
+model Badge {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  description String
+  icon        String
+  rarity      Rarity    @default(common)
+  requirement String
+
+  users       UserBadge[]
+}
+
+model UserBadge {
+  id        String   @id @default(cuid())
+  earnedAt  DateTime @default(now())
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badgeId   String
+  badge     Badge    @relation(fields: [badgeId], references: [id])
+
+  @@unique([userId, badgeId])
+}
+
+enum Rarity {
+  common
+  rare
+  epic
+  legendary
+}
+
+model Quest {
+  id              String        @id @default(cuid())
+  title           String
+  description     String
+  category        QuestCategory
+  difficulty      Difficulty
+  points          Int
+  experienceReward Int
+  affectionReward Int
+  requiresProof   Boolean       @default(false)
+  targetProgress  Int           @default(1)
+  isDaily         Boolean       @default(true)
+  createdAt       DateTime      @default(now())
+
+  progress        QuestProgress[]
+}
+
+model QuestProgress {
+  id          String      @id @default(cuid())
+  progress    Int         @default(0)
+  status      QuestStatus @default(active)
+  completedAt DateTime?
+  assignedAt  DateTime    @default(now())
+
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questId     String
+  quest       Quest       @relation(fields: [questId], references: [id])
+
+  @@unique([userId, questId, assignedAt])
+}
+
+enum QuestCategory {
+  recycling
+  energy
+  transport
+  nature
+  water
+  community
+}
+
+enum Difficulty {
+  easy
+  medium
+  hard
+}
+
+enum QuestStatus {
+  active
+  completed
+  expired
+}
+
+model Quiz {
+  id        String    @id @default(cuid())
+  date      DateTime  @default(now()) @db.Date
+  questions Json      // Array of QuizQuestion objects
+  createdAt DateTime  @default(now())
+
+  attempts  QuizAttempt[]
+}
+
+model QuizAttempt {
+  id            String    @id @default(cuid())
+  answers       Int[]
+  score         Int
+  maxScore      Int
+  timeTaken     Int       // in seconds
+  completedAt   DateTime  @default(now())
+
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quizId        String
+  quiz          Quiz      @relation(fields: [quizId], references: [id])
+
+  @@unique([userId, quizId])
+}
+
+model Proof {
+  id              String    @id @default(cuid())
+  imageUrl        String
+  category        String
+  verified        Boolean   @default(false)
+  confidence      Int       @default(0)
+  detectedAction  String?
+  feedback        String?
+  pointsAwarded   Int       @default(0)
+  submittedAt     DateTime  @default(now())
+
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model StoreProduct {
+  id          String          @id @default(cuid())
+  name        String
+  description String
+  imageUrl    String?
+  category    ProductCategory
+  price       Int
+  stock       Int             @default(999)
+  featured    Boolean         @default(false)
+  rarity      Rarity          @default(common)
+
+  purchases   PurchaseItem[]
+}
+
+enum ProductCategory {
+  accessories
+  cosmetics
+  boosters
+  donations
+}
+
+model Purchase {
+  id            String    @id @default(cuid())
+  totalPoints   Int
+  status        PurchaseStatus @default(completed)
+  purchasedAt   DateTime  @default(now())
+
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items         PurchaseItem[]
+}
+
+model PurchaseItem {
+  id        String    @id @default(cuid())
+  quantity  Int       @default(1)
+
+  purchaseId String
+  purchase   Purchase     @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  productId  String
+  product    StoreProduct @relation(fields: [productId], references: [id])
+}
+
+enum PurchaseStatus {
+  pending
+  completed
+  cancelled
+}
