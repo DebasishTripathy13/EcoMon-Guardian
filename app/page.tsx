@@ -158,7 +158,7 @@ export default function LandingPage() {
                 viewport={{ once: true }}
                 transition={{ delay: index * 0.1 }}
               >
-                <Card className={`bg-gradient-to-br ${ecomon.color.replace('from-', 'from-').replace('to-', 'to-')}/10 border-white/10 hover:border-white/20 transition-all`}>
+                <Card className={`bg-gradient-to-br ${ecomon.color}/10 border-white/10 hover:border-white/20 transition-all`}>
                   <CardContent className="p-8 text-center">
                     <motion.div
                       animate={{ scale: [1, 1.1, 1] }}

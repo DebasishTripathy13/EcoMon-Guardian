@@ -52,7 +52,7 @@ export function QuickActions() {
             href={action.href}
             className={cn(
               'block p-4 rounded-xl bg-gradient-to-br border border-white/10 hover:border-white/20 transition-all',
-              action.color.replace('from-', 'from-').replace('to-', 'to-').replace('-500', '-500/10')
+              `${action.color}/10`
             )}
           >
             <div className={cn('w-12 h-12 rounded-lg bg-gradient-to-br flex items-center justify-center mb-3', action.color)}>
